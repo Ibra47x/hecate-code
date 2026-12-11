@@ -1,0 +1,6 @@
+numpy
+pillow
+opencv-python-headless
+reedsolo
+scipy
+z3-solver

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Hecate Code in research or art, please cite it."
+title: "Hecate Code: a visual code whose data is the choice of cube-stack (plane partition) tiling"
+type: software
+authors:
+  - name: "Hecate Code contributors"
+license: MIT
+version: 0.1.0
+abstract: >-
+  A machine-readable image in which a stack of cubes, seen isometrically as a lozenge tiling of a hexagon,
+  carries the data (an exactly ranked plane partition) and also seeds the key of a second, keyed layer drawn
+  in vesica-piscis lenses. Includes a Python reference codec, a JavaScript core and apps, and Lean 4 proofs
+  of the encoding design.
+keywords:
+  - visual code
+  - plane partitions
+  - lozenge tilings
+  - data art
+  - Lean 4

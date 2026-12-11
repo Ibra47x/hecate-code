@@ -1,0 +1,42 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  python-and-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest tests/test_core.py -q
+      - run: node app/test/core.test.mjs && node app/test/shells.test.mjs && node app/test/layout.test.mjs && node app/test/layers.test.mjs
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with: { auto-config: false, use-github-cache: false }
+      - run: lean formal/StackCode.lean
+      - run: |
+          if grep -n "sorry\|native_decide" formal/StackCode.lean; then echo "forbidden in proofs"; exit 1; fi
+  desktop:
+    needs: python-and-js
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, script: pack:win }
+          - { os: ubuntu-latest, script: pack:linux }
+          - { os: macos-latest, script: pack:mac }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - working-directory: app/desktop
+        run: |
+          npm ci
+          npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with: { name: hecate-desktop-${{ matrix.os }}, path: app/desktop/dist }

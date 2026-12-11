@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hecate Code</title><meta name="theme-color" content="#0a0a1c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<style>
+:root{--ink:#0a0a1c;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--gold:#d9b66a;--txt:#efeaff;--dim:#a79fc9}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% 0%,#241a4a 0%,#0a0a1c 60%);color:var(--txt);font:15px/1.45 ui-rounded,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}canvas{display:block}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 20px;z-index:3}
+h1{margin:0;font-weight:500;letter-spacing:.32em;font-size:15px;text-transform:uppercase}h1 b{color:var(--gold);font-weight:500}
+nav{display:flex;gap:6px;margin-left:auto}
+button,.btn,select,input,textarea{font:inherit;color:var(--txt)}
+nav button,.pill{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:.25s}
+nav button.on,.pill:hover{background:rgba(217,182,106,.18);border-color:var(--gold)}
+.panel{position:fixed;z-index:2;top:64px;bottom:18px;left:18px;width:min(400px,calc(100vw - 36px));overflow:auto;padding:18px;border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border:1px solid var(--line);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 20px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+.panel.hide{display:none}
+label{display:block;margin:12px 0 4px;color:var(--dim);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+input,textarea,select{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:10px 12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+textarea{min-height:72px;resize:vertical}option{background:#14102b}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.row>*{flex:1}
+.go{background:linear-gradient(135deg,#d9b66a,#b98ae8);color:#150f2d;border:0;border-radius:14px;padding:11px 14px;font-weight:600;cursor:pointer}
+.ghost{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:11px 14px;cursor:pointer}
+.out{margin-top:14px;padding:12px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid var(--line);word-break:break-word}
+.k{color:var(--dim);font-size:12px;letter-spacing:.1em;text-transform:uppercase}.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#codeview{margin-top:14px;border-radius:50%;overflow:hidden;box-shadow:0 0 60px rgba(185,138,232,.35)}#codeview svg{display:block;width:100%;height:auto}
+.vitem{display:flex;gap:10px;align-items:center;padding:10px 12px;margin-top:8px;border-radius:16px;border:1px solid var(--line);background:var(--glass);cursor:pointer}
+.how{margin:8px 0 0;padding-left:18px;color:var(--dim);font-size:13px}.how li{margin:4px 0}
+.bigbtn{display:block;text-align:center;cursor:pointer;margin:0;padding:16px 14px;font-size:17px;letter-spacing:.02em;text-transform:none;color:#150f2d}
+.res{display:flex;gap:12px;align-items:center}.res .big{font-size:18px;font-weight:600}.res.bad .big{color:#ff93c4}.res.ok .big{color:#9be8c0}
+.thumb{width:76px;height:76px;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
+.steps{display:flex;gap:6px;margin:12px 0 8px;flex-wrap:wrap}.steps span{padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--dim);font-size:12px;transition:.4s}.steps span.on{background:rgba(217,182,106,.2);border-color:var(--gold);color:var(--txt)}
+.msg{transition:opacity .6s;margin:6px 0 10px;font-size:16px}.tips{margin:8px 0 10px;padding-left:18px;color:var(--dim);font-size:13px}
+.spin{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#tools{position:fixed;top:56px;right:14px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 28px)}#diag{position:fixed;left:8px;right:8px;top:104px;z-index:9;background:rgba(60,10,30,.92);border:1px solid #ff93c4;border-radius:12px;padding:8px 12px;font-size:12px}body.nopanel .panel{display:none}
+#sr-exit{display:none;position:fixed;top:12px;right:12px;z-index:9;color:#2a2147;background:rgba(255,255,255,.75);border-color:rgba(0,0,0,.2)}body.scanready #sr-exit{display:block}body.scanready header,body.scanready #tools,body.scanready .panel,body.scanready #hud,body.scanready #toast{display:none!important}
+#srhint{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;text-align:center;font-size:12px;color:#2a2147;background:rgba(255,255,255,.75);border-radius:12px;padding:6px 10px;transition:opacity .8s;pointer-events:none;display:none}body.scanready #srhint{display:block}#srhint.gone{opacity:0}
+#scanview{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s}#scanview.on{opacity:1}
+#svbox{width:min(100vw,100vh);height:min(100vw,100vh);margin:auto}#svbox svg{display:block;width:100%;height:100%}
+#svx{position:absolute;top:12px;right:12px;color:#2a2147;background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.2)}
+#svhint{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;font-size:12px;color:#2a2147;background:rgba(255,255,255,.75);border-radius:12px;padding:6px 10px;transition:opacity .8s}#svhint.gone{opacity:0;pointer-events:none}.pill.off{opacity:.5}
+#stage{transition:opacity .9s,filter .9s}body.scanidle #stage{opacity:.22;filter:blur(2px)}
+[hidden]{display:none!important}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chips label{display:inline-flex;gap:6px;align-items:center;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--glass);font-size:13px;color:var(--txt);cursor:pointer}.chips input{width:auto;margin:0}#v-morph.stop{background:#8f2f55;color:#fff}.vitem .pill{padding:0;width:28px;height:28px;margin-left:2px;font-size:11px;line-height:28px}input[type=range]{width:100%}
+.vt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vitem small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vname{width:100%;padding:4px 8px;border-radius:10px}
+.vitem.on{border-color:var(--gold);background:rgba(217,182,106,.14)}.vitem small{color:var(--dim)}
+#hud{position:fixed;right:20px;bottom:18px;z-index:2;text-align:right;color:var(--dim);font-size:13px;max-width:44vw}
+#hud b{color:var(--txt);font-weight:500}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:5;background:rgba(20,16,43,.92);border:1px solid var(--gold);padding:10px 18px;border-radius:999px;opacity:0;transition:.4s;pointer-events:none}
+#toast.show{opacity:1}video{width:100%;border-radius:18px;margin-top:10px}
+@media(max-width:700px){.panel.compact{height:auto;max-height:44vh}.panel.compact>:not(#s-out){display:none}#tools{top:50px;right:8px}.panel{top:auto;height:52vh;bottom:8px;background:linear-gradient(160deg,rgba(24,18,58,.88),rgba(10,10,28,.9))}#hud{display:none}h1{font-size:12px;letter-spacing:.2em}nav button{padding:6px 11px}header{padding:10px 12px;gap:8px}}
+</style></head><body>
+<div id="stage"></div>
+<header><h1>Hecate <b>Code</b></h1><nav><button data-p="create" class="on">Create</button><button data-p="scan">Scan</button><button data-p="vault">Vault</button><button data-p="about">About</button></nav></header>
+
+<section class="panel" id="p-create">
+  <div class="k">Tier 1 · the keyed layer</div>
+  <label>Message / link / anything</label><textarea id="c-pay">https://example.org/hecate</textarea>
+  <label>Passphrase (optional — also locks the shells)</label><input id="c-pw" placeholder="none">
+  <label>Hidden second layer (optional — its own passphrase; shares the shells, halves each layer's room)</label><textarea id="c-pay2" style="min-height:44px" placeholder="a second message, readable only with its own passphrase"></textarea><input id="c-pw2" placeholder="passphrase for the second layer" style="margin-top:6px">
+  <label>Cube configuration (Tier 0 — the geometry itself is data)</label>
+  <select id="c-kind"><option value="seed">Derived from the message</option><option value="pyramid">Pyramid</option><option value="steps">Staircase</option><option value="terraces">Terraces</option><option value="rand">Random</option><option value="sym">Random, mirror-symmetric</option></select>
+  <label>Palette</label><select id="c-pal"><option>pearl</option><option>night</option><option>plum</option></select>
+  <div class="row"><button class="go" id="c-make">Weave the code</button><button class="ghost" id="c-save">Save to vault</button></div>
+  <div class="k" style="margin-top:16px">Weave a set — the same message in many piles</div>
+  <div id="w-kinds" class="chips"><label><input type="checkbox" value="pyramid" checked> Pyramid</label><label><input type="checkbox" value="steps" checked> Staircase</label><label><input type="checkbox" value="terraces" checked> Terraces</label><label><input type="checkbox" value="seed"> Derived from message</label></div>
+  <div class="row"><div><label>Random piles</label><input id="w-rand" type="number" min="0" max="24" value="3"></div><div><label>Mirror-symmetric piles</label><input id="w-sym" type="number" min="0" max="24" value="2"></div></div>
+  <div class="row"><button class="ghost" id="w-save">Weave set &amp; save all</button><button class="go" id="w-play">Weave, save &amp; play</button></div>
+  <div class="row"><button class="ghost" id="c-3d">See it in 3D (full screen)</button></div>
+  <div class="row"><button class="ghost" id="c-svg">Download SVG</button><button class="ghost" id="c-png">Download PNG</button></div>
+  <div class="out" id="c-info" hidden></div><div id="codeview"></div>
+</section>
+
+<section class="panel hide" id="p-scan">
+  <div class="k">Scan · rebuild a code in 3D</div>
+  <ol class="how"><li>Take or choose a photo of a Hecate Code.</li><li>If it is locked, type its passphrase first.</li><li>Watch it rebuild as a cube stack, symbols and all.</li></ol>
+  <label>Passphrase(s), only if the code is locked (separate several with commas)</label><input id="s-pw" placeholder="none">
+  <div class="row"><label class="go bigbtn">Take / choose photo<input type="file" id="s-file" accept="image/*" hidden></label></div>
+  <div class="row"><button class="ghost" id="s-cam">Use live camera</button></div>
+  <video id="s-vid" hidden playsinline muted></video><div class="row" id="s-shot" hidden><button class="go" id="s-snap">Capture &amp; decode</button></div>
+  <div class="out" id="s-out">Keep the whole outer ring in the photo: the three nested-ring eyes, the three dots and the gold tick ring. Hold flat-on and well lit.</div>
+</section>
+
+<section class="panel hide" id="p-vault">
+  <div class="k">Vault — stored on this device only</div><div id="v-list"></div>
+  <div class="row"><button class="go" id="v-morph">Metamorphose through all</button></div>
+  <div class="k" style="margin-top:14px">Metamorphosis settings</div>
+  <label>Animation style</label><select id="t-style"><option value="ripple">Ripple from the centre</option><option value="wave">Diagonal wave</option><option value="rise">Rise from the floor</option><option value="fall">Fall from above</option><option value="spiral">Spiral</option><option value="scatter">Scatter</option><option value="dissolve">Dissolve, then rebuild</option></select>
+  <label>Order</label><select id="t-order"><option value="seq">As saved (reorder with ▲ ▼)</option><option value="rev">Reverse</option><option value="shuf">Shuffle</option><option value="ping">Back and forth</option></select>
+  <label>Transition time: <b id="t-T-v"></b> s</label><input type="range" id="t-T" min="0.3" max="4" step="0.1">
+  <label>Hold time on each code: <b id="t-h-v"></b> s</label><input type="range" id="t-hold" min="0.2" max="10" step="0.1">
+  <div class="chips" style="margin-top:10px"><label><input type="checkbox" id="t-loop"> Loop until stopped</label></div>
+  <div class="out" id="v-info" hidden></div>
+</section>
+
+<section class="panel hide" id="p-about">
+  <div class="k">What you are looking at</div>
+  <p>A cube-stack is a pile of unit cubes in the corner of a box. Seen from the diagonal it is a tiling of a hexagon by rhombi — the shape in the centre of every Hecate Code. Which pile it is <em>is</em> data: for n=7 there are about 3.8×10<sup>16</sup> piles (MacMahon's count). The same pile also seeds the key that locks the petal-shaped shells, which hold your message.</p>
+  <p>The drift between shapes is the real thing: every configuration is a different message; the cube flows from one to the next.</p>
+  <p class="k">The symbols</p><p>Each visible face of the pile carries the lens glyph printed on it. Its three nested rings are three bits of the keyed message layer, scrambled by the key that the pile itself defines. They move with the cubes. Only light versus dark matters to the decoder; the hues are decoration.</p>
+  <button class="ghost" id="iso" style="width:100%">Look along the diagonal (the code's view)</button>
+</section>
+<div id="tools"><button class="pill" id="tour-stop" hidden>■ Stop</button><button class="pill off" id="spin" title="Turn the slow auto-rotation on or off">Spin: off</button><button class="pill" id="pan" title="Hide the panel to see the cube full-screen">Hide panel</button><button class="pill" id="sv3" title="Centre the 3D model exactly and make it scannable (drag to tilt, it springs back)">Center &amp; scan</button><button class="pill" id="sv" hidden>Flat scan view</button><button class="pill" id="sym" title="Show or hide the symbols on the cubes">Symbols</button><button class="pill" id="iso2" title="Look along the diagonal: the view the printed code is drawn from">Code view</button></div>
+<div id="scanview" hidden><div id="svbox"></div><button class="pill" id="svx">Close</button><div id="svhint">Scan view: the same pile, flipped flat and centred. Raise screen brightness and let a camera see the whole outer ring.</div></div>
+<button class="pill" id="sr-exit">Exit scan view</button><div id="srhint" class="gone">The 3D model, centred and ready to scan. Drag to tilt: it springs back to the exact pose. Raise screen brightness and show the whole outer ring.</div>
+<div id="hud"></div><div id="toast"></div><div id="diag" hidden></div>
+
+<script>(function(){var d=document.getElementById('diag');function show(m){d.hidden=false;d.textContent=m}
+try{var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))show('3D unavailable: this browser gave the page no WebGL.')}catch(e){show('WebGL check failed: '+e.message)}
+addEventListener('error',function(e){var t=e.target;show(t&&t.src?'Failed to load '+t.src.split('/').pop():'Error: '+(e.message||e)+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))},true);
+addEventListener('unhandledrejection',function(e){show('Error: '+(e.reason&&e.reason.message||e.reason))})})();</script>
+<script src="vendor/opencv.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="app.js"></script>
+</body></html>
