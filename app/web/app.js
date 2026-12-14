@@ -137,7 +137,8 @@ async function enter3DScan() {
   for (const w of window.__wallPanes) { w.material = look === 'glass' ? { x: flat(pal.face.x), z: flat(pal.face.z), y: flat(pal.face.y) }[w.userData.kind] : { x: sx, z: sz, y: sy }[w.userData.kind]; const nrm = { x: [1, 0, 0], z: [0, 1, 0], y: [0, 0, 1] }[w.userData.kind]; w.position.set(w.userData.p0[0] - 0.06 * nrm[0], w.userData.p0[1] - 0.06 * nrm[1], w.userData.p0[2] - 0.06 * nrm[2]); sr.panes.push(w); }
   motes.visible = halo.visible = ring.visible = false; stage.style.background = pal.paper;
   const svg = renderSVG(code, 'pearl', { size: 2048, transparent: true, anchorsOnly: true }), img = new Image();
-  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); });
+  const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try { await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = svgUrl; }); } finally { URL.revokeObjectURL(svgUrl); }
   const cvs = document.createElement('canvas'); cvs.width = cvs.height = 2048; cvs.getContext('2d').drawImage(img, 0, 0, 2048, 2048);
   const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const E = n + 3.3, rx = [1, -0.5, -0.5], uy = [0, 0.8660254, -0.8660254], W = (x, y) => [0, 1, 2].map((q) => (x * rx[q] + y * uy[q]) / 1.5), cs = [[-E, -E], [E, -E], [E, E], [-E, E]];
@@ -245,11 +246,13 @@ function panelCompact(on) { $('#p-scan').classList.toggle('compact', !!on && mob
 function setScanIdle(on) { scanIdle = on; document.body.classList.toggle('scanidle', on); }
 function resetScan() { timers.forEach(clearTimeout); timers = []; $('#s-out').innerHTML = HOW; panelCompact(false); setScanIdle(true); glyphTarget = 0; }
 const lightStep = (k, label) => document.querySelectorAll('#s-out .steps span').forEach((x) => { x.classList.toggle('on', +x.dataset.s <= k); if (label && +x.dataset.s === 4) x.textContent = label; });
+// The passphrase exactly as typed comes first (Make never splits it), then comma-separated pieces for multi-layer codes.
+function passphraseList(raw) { const out = [raw]; for (const x of raw.split(',').map((y) => y.trim())) if (!out.includes(x)) out.push(x); return out; }
 async function decodeCanvas(c, thumb) {
   const out = $('#s-out'); timers.forEach(clearTimeout); timers = []; out.innerHTML = '<div class="res"><div class="spin"></div><div>Reading the photo…</div></div>'; await cvReady; await sleep(30);
   const w = c.width, h0 = c.height, d = c.getContext('2d').getImageData(0, 0, w, h0).data, g = new Uint8Array(w * h0);
   for (let p = 0, q = 0; p < g.length; p++, q += 4) g[p] = (0.299 * d[q] + 0.587 * d[q + 1] + 0.114 * d[q + 2]) | 0;
-  const t0 = performance.now(); let r = null; try { r = decodeGray(cv, g, w, h0, $('#s-pw').value.split(',').map((x) => x.trim())); } catch (e) { out.innerHTML = `<div class="res bad"><div class="big">Decoder error</div></div><small>${esc(e.message)}</small>` + AGAIN; return; }
+  const t0 = performance.now(); let r = null; try { r = decodeGray(cv, g, w, h0, passphraseList($('#s-pw').value)); } catch (e) { out.innerHTML = `<div class="res bad"><div class="big">Decoder error</div></div><small>${esc(e.message)}</small>` + AGAIN; return; }
   const ms = Math.round(performance.now() - t0);
   if (!r) { out.innerHTML = '<div class="res bad"><div class="big">No code found</div></div><ul class="tips"><li>Keep the whole outer ring in the photo: the three nested-ring eyes, the three dots and the gold tick ring.</li><li>Get closer, so the code fills most of the frame, and hold flat-on.</li><li>Avoid glare and shadows across it.</li></ul>' + AGAIN; return; }
   const h = codec(r.n).unrank(r.N), levels = [[3, 2, 1], [0, 0, 0]].concat((r.shellBits || []).map((b) => b.map((v) => (v ? 3 : 0))));
@@ -257,6 +260,11 @@ async function decodeCanvas(c, thumb) {
   out.innerHTML = `<div class="res ok">${thumb ? `<img class="thumb" src="${thumb}" alt="">` : ''}<div><div class="big">Code found</div><div class="mono">N = ${r.N}</div><small>${ms} ms · ${r.symmetric ? 'symmetric' : 'asymmetric'} pile</small></div></div><div class="steps"><span data-s="1">Anchors</span><span data-s="2">Stack</span><span data-s="3">Symbols</span><span data-s="4">Message</span></div><div class="msg" id="s-msg" style="opacity:0">${msg}</div>` + AGAIN;
   setScanIdle(false); panelCompact(true); glyphTarget = 0; glyphOp = 0; clearTimeout(symTimer);
   const zero = Array.from({ length: n }, () => Array(n).fill(0)), at = (t, f) => timers.push(setTimeout(f, t));
+  if (r.n !== n) {                                     // the 3D scene is built for the ${n}-box; other sizes show their number and message only
+    lightStep(1); $('#hud').innerHTML = `<b>N = ${r.N}</b><br>${r.n}×${r.n}×${r.n} code: the 3D rebuild shows ${n}×${n}×${n} codes only`;
+    at(500, () => { lightStep(4, r.payload ? 'Message' : 'Locked'); const m = $('#s-msg'); if (m) m.style.opacity = 1; });
+    return;
+  }
   setStack(zero); lightStep(1); $('#hud').innerHTML = `<b>N = ${r.N}</b><br>rebuilding from the photo`;
   at(500, () => { setStack(h); lightStep(2); });
   at(1900, () => { placeSymbols(h, levels); glyphTarget = 1; lightStep(3); });
@@ -264,7 +272,7 @@ async function decodeCanvas(c, thumb) {
 }
 const thumbOf = (c) => { const k = 140 / Math.max(c.width, c.height), t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.7); };
 $('#s-out').onclick = (e) => { if (e.target.id === 's-again') resetScan(); };
-$('#s-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const img = new Image(); img.onload = () => { const s = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); decodeCanvas(c, thumbOf(c)); }; img.src = URL.createObjectURL(f); };
+$('#s-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const img = new Image(); const url = URL.createObjectURL(f); img.onload = () => { URL.revokeObjectURL(url); const s = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); decodeCanvas(c, thumbOf(c)); }; img.onerror = () => { URL.revokeObjectURL(url); toast('Could not open that image'); }; img.src = url; };
 let stream = null; $('#s-cam').onclick = async () => { try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } }); const v = $('#s-vid'); v.srcObject = stream; v.hidden = false; $('#s-shot').hidden = false; await v.play(); } catch (e) { toast('Camera unavailable: ' + e.message); } };
 $('#s-snap').onclick = () => { const v = $('#s-vid'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); decodeCanvas(c, thumbOf(c)); };
 window.hecate = { decodeCanvas, setStack, make, placeSymbols, enter3DScan, exit3DScan };                       // for tests / console play
