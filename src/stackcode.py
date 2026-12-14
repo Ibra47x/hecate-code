@@ -32,6 +32,11 @@ def P(u, v):
     return (u * A[0] + v * B[0], u * A[1] + v * B[1])
 
 
+# Angle (degrees, physical coordinates) of hexagon vertex 0 for each n; other vertices follow counter-clockwise every 60.
+# These freeze the layout that Hecate Code 0.1.0 printed, so existing codes keep decoding.
+VERTEX0_DEG = {3: 180, 8: 180}
+
+
 def hexagon_info(n):
     z = tuple(tuple([0] * n) for _ in range(n))
     pts = {p for _, ps in C.lozenges(z) for p in ps}
@@ -39,6 +44,10 @@ def hexagon_info(n):
     cen = np.mean([xy[p] for p in pts], axis=0)
     verts = sorted([tuple(np.array(xy[p]) - cen) for p in pts if abs(math.hypot(*(np.array(xy[p]) - cen)) - n) < 1e-6],
                    key=lambda q: math.atan2(q[1], q[0]))
+    # Vertex 0 is pinned by angle (SPEC §4), not by where floating-point noise puts the 180-degree vertex in the sort.
+    a0 = math.radians(VERTEX0_DEG.get(n, -120))
+    k0 = min(range(len(verts)), key=lambda k: abs(math.remainder(math.atan2(verts[k][1], verts[k][0]) - a0, math.tau)))
+    verts = verts[k0:] + verts[:k0]
     return cen, verts, C.hexagon_triangles(n)
 
 

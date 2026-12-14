@@ -33,7 +33,9 @@ cost `(v_a−μ_t)²+(v_b−μ_t)²`. `μ_z>μ_x>μ_y` come from 3-means over al
 
 ## 4. Anchors
 Three nested-vesica **eyes** (scale 1.40) with 1, 2, 3 ink rings at hexagon vertices 0, 2, 4, centred at radius `n+1.45`; three
-small solid **beacons** (scale 0.38) at vertices 1, 3, 5, radius `n+1.0`. Ring counts identify eyes; beacons refine the
+small solid **beacons** (scale 0.38) at vertices 1, 3, 5, radius `n+1.0`. Vertices are numbered counter-clockwise every 60° in
+physical coordinates, starting from vertex 0 at 180° for `n = 3` and `n = 8` and at −120° for every other `n` (the layout
+version 0.1.0 printed). Ring counts identify eyes; beacons refine the
 homography (searched over candidate combinations by reprojection residual).
 
 ## 5. Decoder outline
