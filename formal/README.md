@@ -8,7 +8,8 @@
 | `select_exists`, `select_unique` | for any list of child counts `cs` and any `N < sum cs` there is exactly one (child, offset) pair — i.e. every unranking step of `cubestack.Codec` is well defined and invertible |
 | `countPP2_eq` | exactly 20 plane partitions of the 2×2×2 box (kernel `decide`) |
 | `toBits_length`, `ofBits_toBits` | the Rosetta rim is lossless: for every N < 2^k, reading the k binary ticks returns N exactly (for any k, by induction) |
-| `stacks7_fit_in_rim` | the n=7 stack count (39,405,996,318,420,160; value computed independently in Python and JS) is below 2^72, so 72 ticks always suffice |
+| `stacks7_fit_in_rim` | the n=7 stack count (39,405,996,318,420,160; value computed independently in Python and JS) is below 2^72, so 72 ticks always suffice for n ≤ 7 |
+| `stacks8_need_73_ticks` | the n=8 stack count (5,055,160,684,040,254,910,720) is above 2^72 and below 2^73, so n=8 needs and gets 73 ticks |
 | `transpose_involutive` | mirror symmetry (transpose) is an involution on height functions |
 | `sel_spec`, `rank_unrank` | enumerative coding on an **arbitrary tree of any depth**: for every tree (`children`) and depth `d`, every `N < count` unranks to a path that ranks back to `N`. This is the abstract theorem behind `Codec`; the instance (children = admissible next rows, count = the DP table `F`) is by construction in Python/JS and is **not yet formally connected** to this lemma |
 | `ppChildren`, `pp_count_2`, `pp_count_3` | the real plane-partition tree (rows non-increasing, each ≤ the previous), defined in Lean; its leaf count is **20** for n=2 and **980** for n=3 (MacMahon's numbers, kernel `decide`) |

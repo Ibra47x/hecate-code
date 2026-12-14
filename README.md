@@ -70,7 +70,7 @@ The JS core (`app/core`) is bit-identical to the Python reference on shared vect
 
 ## How it works
 
-1. **Tier 0, the geometry.** The pile is drawn as a lozenge tiling. Its number `N` is public: anyone with a camera can read it. A 72-tick **Rosetta rim** spells `N` in binary a second time, which rescues smudged tilings.
+1. **Tier 0, the geometry.** The pile is drawn as a lozenge tiling. Its number `N` is public: anyone with a camera can read it. A **Rosetta rim** of 72 ticks (73 at n=8) spells `N` in binary a second time, which rescues smudged tilings.
 2. **Tier 1, the shells.** Each lens carries up to three nested "shells" (rings). Your message is Reed–Solomon-protected, then whitened with a SHA-256 keystream derived from `N` (plus an optional passphrase), and written into those shells. A wrong passphrase still reveals the stack, but the shells stay noise.
 3. **Layers.** One code can hold up to four independent layers with their own passphrases; a wrong passphrase does not reveal that other layers exist (capacity is divided between layers).
 4. **Anchors.** Three beacons and three eyes with 1, 2 and 3 rings fix orientation under rotation, mirroring and perspective.

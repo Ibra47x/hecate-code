@@ -44,9 +44,10 @@ homography (eyes + beacons) → canonical warp (60 px/unit) → paper-brightness
 matching → `N` → refit geometry from lens blobs (up to 2 passes) → calibrate with the two lenses → shells → un-whiten → RS + CRC.
 
 ## 6. Rosetta rim and tiling redundancy
-A ring at radius `R_m = n + 2.75` is flanked by an outer tick circle at `r0 = R_m + 0.17`. 72 ticks sit at angles
-`-90° + 360°·(i+½)/72`, `i = 0 … 71`, clockwise from 12 o'clock (canvas coordinates). Tick `i` is the `i`-th bit of the
-tiling number `N`, most significant first, zero-padded to 72 bits: **long** (length 0.34, width 0.07) = 1, **short**
+A ring at radius `R_m = n + 2.75` is flanked by an outer tick circle at `r0 = R_m + 0.17`. `K(n) = max(72, bit length of
+M(n) − 1)` ticks sit at angles `-90° + 360°·(i+½)/K`, `i = 0 … K−1`, clockwise from 12 o'clock (canvas coordinates). That is 72 for
+`n ≤ 7` and 73 for `n = 8`, because M(8) is larger than 2^72. Tick `i` is the `i`-th bit of the
+tiling number `N`, most significant first, zero-padded to K bits: **long** (length 0.34, width 0.07) = 1, **short**
 (length 0.12, width 0.05) = 0. A small dot just inside the ring marks 12 o'clock.
 
 A reader with no software can rebuild the stack by unranking `N` (§1) and check it against the picture. A software decoder

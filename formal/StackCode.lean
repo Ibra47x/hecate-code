@@ -83,7 +83,7 @@ theorem countPP2_eq : countPP2 = 20 := by decide
 
 /-! ## 4. The Rosetta rim is a lossless second copy of N
 
-The rim spells N in binary with k ticks (k = 72 in the implementation). `ofBits (toBits k N) = N` for every N < 2^k, so reading the
+The rim spells N in binary with k ticks (k = 72 in the implementation, 73 at n=8). `ofBits (toBits k N) = N` for every N < 2^k, so reading the
 rim recovers the stack number exactly whenever every tick is read correctly; and the n=7 stack count fits in 72 bits. -/
 def toBits : Nat → Nat → List Bool
   | 0, _ => []
@@ -112,6 +112,10 @@ theorem ofBits_toBits : ∀ (k N : Nat), N < 2 ^ k → ofBits (toBits k N) = N :
 
 /-- The number of cube-stacks in the 7-box (MacMahon; computed independently in Python and JavaScript) fits in the 72-tick rim. -/
 theorem stacks7_fit_in_rim : (39405996318420160 : Nat) < 2 ^ 72 := by decide
+
+/-- The number of cube-stacks in the 8-box (MacMahon; computed independently in Python and JavaScript) does not fit in
+72 ticks but fits in 73, which is why the rim has 73 ticks at n=8 (SPEC §6). -/
+theorem stacks8_need_73_ticks : 2 ^ 72 < (5055160684040254910720 : Nat) ∧ (5055160684040254910720 : Nat) < 2 ^ 73 := by decide
 
 /-- Mirror symmetry (transpose) is an involution on any height function. -/
 theorem transpose_involutive {n : Nat} (h : Fin n → Fin n → Nat) : (fun i j => (fun a b => h b a) j i) = h := by

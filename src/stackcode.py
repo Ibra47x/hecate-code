@@ -22,6 +22,11 @@ _codec = {}
 DBG = False
 
 
+def rim_ticks(n):
+    """Ticks on the Rosetta rim: 72, or more when the stack count needs more bits (73 at n=8). SPEC §6."""
+    return max(72, (codec(n).count - 1).bit_length())
+
+
 def codec(n):
     if n not in _codec:
         _codec[n] = C.Codec(n)
@@ -197,15 +202,16 @@ def style(code, pal_name='pearl', faces=None):
         cv.shape(V.lens_poly(e['c'], e['m'], BEACON_R), [], pal.ink)
     _, verts, _ = hexagon_info(n)
     cv.poly(verts, stroke=gold, sw=0.025)
-    # --- Rosetta ring: the stack's own number N spelled in binary (72 ticks, MSB first from 12 o'clock, clockwise;
+    # --- Rosetta ring: the stack's own number N spelled in binary (rim_ticks(n) ticks: 72, or 73 at n=8; MSB first from 12 o'clock, clockwise;
     #     long tick = 1, short tick = 0) so a reader with no software can verify the picture by re-deriving the stack.
     cv.poly(H._circle_pts(0, 0, Rm, 288), stroke=gold, sw=0.05)
     cv.poly(H._circle_pts(0, 0, Rm - 0.11, 288), stroke=gold, sw=0.02)
     r0 = Rm + 0.17
     cv.poly(H._circle_pts(0, 0, r0, 288), stroke=gold, sw=0.02)
-    bits = bin(code.N)[2:].zfill(72)[-72:]
+    K = rim_ticks(n); bits = bin(code.N)[2:].zfill(K)
+    assert len(bits) == K, 'stack number does not fit the rim'
     for i, b in enumerate(bits):
-        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / 72; L = 0.34 if b == '1' else 0.12
+        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / K; L = 0.34 if b == '1' else 0.12
         cv.line([(r0 * math.cos(a), r0 * math.sin(a)), ((r0 + L) * math.cos(a), (r0 + L) * math.sin(a))], gold, 0.07 if b == '1' else 0.05)
     cv.circle(0.0, -(Rm - 0.05), 0.05, fill=gold)                     # start marker (12 o'clock), just inside the ring
     return cv, pal
@@ -492,6 +498,10 @@ def _attempt(g, comps, eye_px, n, bpc, passphrase, dbg=False):
     if C.is_plane_partition(h0, n) and C.tiling_ok(h0):
         cands.append(codec(n).rank(h0))
     rimN = _read_rim(g, Hm, n, s)
+    if rim_ticks(n) != 72 and rimN not in cands:                 # codes printed by 0.1.0 used 72 ticks at every n
+        legacy = _read_rim(g, Hm, n, s, ticks=72)
+        if legacy is not None and legacy in cands:
+            rimN = legacy
     if rimN is not None and rimN not in cands:
         cands.append(rimN)                                          # redundancy: the Rosetta rim spells N a second time
     if not cands:
@@ -551,8 +561,8 @@ def _attempt(g, comps, eye_px, n, bpc, passphrase, dbg=False):
         first = first or r
     return first
 
-def _read_rim(g, Hm, n, s):
-    """Read the 72 Rosetta ticks (long tick = 1) with a dedicated wide warp; None if not a valid stack number for n."""
+def _read_rim(g, Hm, n, s, ticks=None):
+    """Read the rim_ticks(n) Rosetta ticks (long tick = 1) with a dedicated wide warp; None if not a valid stack number for n."""
     size = int(2 * (n + 4.2) * s)
     T = np.array([[s, 0, size / 2], [0, s, size / 2], [0, 0, 1]], float)
     try:
@@ -568,8 +578,9 @@ def _read_rim(g, Hm, n, s):
         x = int(round(size / 2 + r * math.cos(a) * s)); y = int(round(size / 2 + r * math.sin(a) * s))
         return float(can[y - 1:y + 2, x - 1:x + 2].mean())
     sig = []
-    for i in range(72):
-        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / 72
+    K = ticks or rim_ticks(n)
+    for i in range(K):
+        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / K
         sig.append(-at(r0 + 0.25, a))                              # long tick present -> darker than paper
     sig = np.array(sig); lo, hi = np.percentile(sig, 3), np.percentile(sig, 97); thr = (lo + hi) / 2
     if hi - lo < 12:

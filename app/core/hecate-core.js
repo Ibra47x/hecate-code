@@ -83,6 +83,8 @@ export class SymCodec {
 }
 const _c = {}, _s = {};
 export const codec = (n) => (_c[n] ??= new Codec(n));
+// Ticks on the Rosetta rim: 72, or more when the stack count needs more bits (73 at n=8). SPEC §6; matches stackcode.rim_ticks.
+export const rimTicks = (n) => Math.max(72, (codec(n).count - 1n).toString(2).length);
 export const symCodec = (n) => (_s[n] ??= new SymCodec(n));
 export function namedStack(n, kind) {
   const f = { pyramid: (i, j) => Math.max(0, n - i - j), cube: () => n, steps: (i, j) => Math.max(0, n - Math.max(i, j)),
