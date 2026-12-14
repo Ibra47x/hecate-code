@@ -53,13 +53,19 @@ class Codec:
         return tuple(out)
 
     def rank(s, h):
+        if len(h) != s.n:
+            raise ValueError('not a plane partition: wrong number of rows')
         prev, N = s.top, 0
         for step, row in enumerate(h):
-            left = s.n - step - 1; ri = s.idx[tuple(row)]
+            left = s.n - step - 1; ri = s.idx.get(tuple(row))
+            if ri is None:
+                raise ValueError('not a plane partition row: %r' % (tuple(row),))
             for r in s.below[prev]:
                 if r == ri:
                     break
                 N += s.F[left][r]
+            else:                                   # row is not allowed under the previous row (some column increases)
+                raise ValueError('not a plane partition: row %d rises above the row before it' % step)
             prev = ri
         return N
 
@@ -185,13 +191,19 @@ class SymCodec:
         return tuple(tuple(r) for r in h)
 
     def rank(s, h):
+        if len(h) != s.n or any(len(r) != s.n for r in h) or any(h[i][j] != h[j][i] for i in range(s.n) for j in range(i)):
+            raise ValueError('not a symmetric n x n stack')
         N, k = 0, None
         for i in range(s.n):
-            row = tuple(h[i][i:]); ri = s.idx[i][row]
+            row = tuple(h[i][i:]); ri = s.idx[i].get(row)
+            if ri is None:
+                raise ValueError('not a symmetric plane partition row: %r' % (row,))
             cand = range(len(s.R[0])) if i == 0 else s.below[i - 1][k]
             for r in cand:
                 if r == ri:
                     break
                 N += s.F[i][r]
+            else:
+                raise ValueError('not a plane partition: row %d rises above the row before it' % i)
             k = ri
         return N
