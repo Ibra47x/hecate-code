@@ -165,11 +165,6 @@ def style(code, pal_name='pearl', faces=None):
     cv = H.Canvas(ext, pal.paper)
     inks = V.zone_inks(pal, pal_name); gold = pal.deco(pal.named['gold'])
     tint_names = V.TINTS[pal_name]
-    for L in lay:                                           # the cube faces: three shades of one hue family
-        k = INKIDX[L['t']]; base = pal.named[tint_names[k]]
-        col = H.mix(pal.paper, base, SHADE[L['t']] / max(1e-6, (H.gray(pal.paper) - H.gray(base)) / (H.gray(pal.paper) - H.gray(pal.ink)))) \
-            if False else None
-        c = L['c']; pts = [(P(*p)[0] - 0, P(*p)[1] - 0) for p in L['pts']]
     cen = hexagon_info(n)[0]
     for L in lay:
         pts = [tuple(np.array(P(*p)) - cen) for p in L['pts']]
@@ -589,9 +584,18 @@ def _read_rim(g, Hm, n, s, ticks=None):
     return N if N < codec(n).count else None
 
 
-def decode_image(img, passphrase=''):
+def _load(img):
+    """An image path or array -> array; a path that cannot be read raises a clear error instead of failing later."""
     if isinstance(img, str):
-        img = cv2.imread(img, cv2.IMREAD_COLOR)
+        a = cv2.imread(img, cv2.IMREAD_COLOR)
+        if a is None:
+            raise FileNotFoundError(f'could not read an image from {img!r}')
+        return a
+    return img
+
+
+def decode_image(img, passphrase=''):
+    img = _load(img)
     g0 = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     h, w = g0.shape
     if max(h, w) > 1800:
@@ -637,7 +641,10 @@ def main():
         code = build(a.text, a.seed, a.n, 1, a.passphrase); cv, _ = style(code, a.style); H.raster(cv, a.size).save(a.o + '.png')
         print('n=%d  tiling number N=%d (of %d, %.1f bits)' % (code.n, code.N, codec(code.n).count, math.log2(codec(code.n).count)))
     else:
-        r = decode_image_robust(a.file, a.passphrase)
+        try:
+            r = decode_image_robust(a.file, a.passphrase)
+        except FileNotFoundError as err:
+            sys.exit(f'error: {err}')
         print(r if r else 'no code found')
 
 
@@ -653,10 +660,10 @@ def _undistort(img, k1):
 
 def decode_image_robust(img, passphrase='', k1s=(0.1, -0.1, 0.2, -0.2, 0.3, -0.3)):
     """decode_image, retried on failure with a few radial-distortion corrections (wide-angle phone lenses)."""
-    r = decode_image(img, passphrase)
-    if r and r.get('payload') is not None:
-        return r
-    a = img if not isinstance(img, str) else cv2.imread(img)
+    a = _load(img)
+    r = decode_image(a, passphrase)
+    if r and (r.get('payload') is not None or r.get('rim_ok')):
+        return r                     # read cleanly; if the rim confirms N but shells stay locked, undistorting won't change that
     for k in k1s:
         r2 = decode_image(_undistort(a, k), passphrase)
         if r2 and r2.get('payload') is not None:

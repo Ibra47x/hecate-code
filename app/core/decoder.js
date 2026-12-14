@@ -64,7 +64,7 @@ function readPicture(L, n) {
 }
 function isPlanePartition(h, n) { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (h[i][j] < 0 || h[i][j] > n) return false; if (i && h[i][j] > h[i - 1][j]) return false; if (j && h[i][j] > h[i][j - 1]) return false; } return true; }
 function tilingOk(h) {                                // the picture's lozenges tile the hexagon exactly once
-  const n = h.length, seen = new Map(); for (const { pts } of lozenges(h)) for (const [k] of trisOf(pts)) { /* each lozenge = 2 triangles */ }
+  const n = h.length;
   const cnt = new Map(); for (const { pts } of lozenges(h)) { const t = [...trisOf(pts).keys()]; for (const k of t) cnt.set(k, (cnt.get(k) || 0) + 1); }
   const all = hexTriangles(n); if (cnt.size !== all.length) return false; for (const [k] of cnt) if (!all.some(([kk, a]) => kk + ':' + a.join(',') === k)) return false; return true;
 }
