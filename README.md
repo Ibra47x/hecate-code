@@ -60,7 +60,7 @@ python tests/run_all.py                 # reproduce every number in CLAIMS.md
 pytest -q tests/test_core.py            # fast checks
 lean formal/StackCode.lean              # machine-check the Lean proofs (Lean 4.36)
 
-node app/web/serve.mjs                  # web app at http://localhost:8123/web/
+node app/web/serve.mjs                  # web app at http://localhost:8123/web/  (Node 18 or newer)
 node app/test/core.test.mjs             # JS core vs Python reference vectors
 node app/test/layers.test.mjs           # multi-layer checks
 ```
