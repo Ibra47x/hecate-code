@@ -5,7 +5,7 @@
   The three cube faces are shaded (light / mid / dark) so the tiling can be read even from a blurry photo.
 Reading the tiling from the picture gives N; N unlocks the shells.  The geometry *is* the key.
 """
-import math, binascii, hashlib, argparse, sys
+import math, binascii, hashlib, argparse, sys, os
 import numpy as np, cv2, reedsolo
 import hexcode as H
 import vesica as V
@@ -203,8 +203,12 @@ def style(code, pal_name='pearl', faces=None):
     cv.poly(H._circle_pts(0, 0, Rm - 0.11, 288), stroke=gold, sw=0.02)
     r0 = Rm + 0.17
     cv.poly(H._circle_pts(0, 0, r0, 288), stroke=gold, sw=0.02)
-    K = rim_ticks(n); bits = bin(code.N)[2:].zfill(K)
-    assert len(bits) == K, 'stack number does not fit the rim'
+    K = rim_ticks(n)
+    if code.N < 0 or code.N >= codec(n).count:
+        raise ValueError('stack number does not fit the rim')
+    bits = bin(code.N)[2:].zfill(K)
+    if len(bits) != K:
+        raise ValueError('stack number does not fit the rim')
     for i, b in enumerate(bits):
         a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / K; L = 0.34 if b == '1' else 0.12
         cv.line([(r0 * math.cos(a), r0 * math.sin(a)), ((r0 + L) * math.cos(a), (r0 + L) * math.sin(a))], gold, 0.07 if b == '1' else 0.05)
@@ -493,12 +497,15 @@ def _attempt(g, comps, eye_px, n, bpc, passphrase, dbg=False):
     if C.is_plane_partition(h0, n) and C.tiling_ok(h0):
         cands.append(codec(n).rank(h0))
     rimN = _read_rim(g, Hm, n, s)
+    legacy = None
     if rim_ticks(n) != 72 and rimN not in cands:                 # codes printed by 0.1.0 used 72 ticks at every n
         legacy = _read_rim(g, Hm, n, s, ticks=72)
         if legacy is not None and legacy in cands:
             rimN = legacy
     if rimN is not None and rimN not in cands:
         cands.append(rimN)                                          # redundancy: the Rosetta rim spells N a second time
+    if legacy is not None and legacy not in cands:
+        cands.append(legacy)
     if not cands:
         return None
 
@@ -549,9 +556,9 @@ def _attempt(g, comps, eye_px, n, bpc, passphrase, dbg=False):
     for N in cands:
         r = _finish(N)
         if r is not None:
-            r['rim_ok'] = (rimN == N)                                  # tiling agrees with the independently read rim number
+            r['rim_ok'] = (rimN == N or legacy == N)                   # tiling agrees with the independently read rim number
         if r and r.get('payload') is not None:
-            r['from_rim'] = (N != cands[0]) or (len(cands) == 1 and rimN == N and C.read_picture(L, n) != codec(n).unrank(N))
+            r['from_rim'] = (N != cands[0]) or (len(cands) == 1 and r['rim_ok'] and C.read_picture(L, n) != codec(n).unrank(N))
             return r
         first = first or r
     return first
@@ -586,10 +593,11 @@ def _read_rim(g, Hm, n, s, ticks=None):
 
 def _load(img):
     """An image path or array -> array; a path that cannot be read raises a clear error instead of failing later."""
-    if isinstance(img, str):
-        a = cv2.imread(img, cv2.IMREAD_COLOR)
+    if isinstance(img, (str, os.PathLike)):
+        p = os.fspath(img)
+        a = cv2.imread(p, cv2.IMREAD_COLOR)
         if a is None:
-            raise FileNotFoundError(f'could not read an image from {img!r}')
+            raise FileNotFoundError(f'could not read an image from {p!r}')
         return a
     return img
 

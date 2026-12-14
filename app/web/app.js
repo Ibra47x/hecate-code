@@ -261,7 +261,7 @@ async function decodeCanvas(c, thumb) {
   setScanIdle(false); panelCompact(true); glyphTarget = 0; glyphOp = 0; clearTimeout(symTimer);
   const zero = Array.from({ length: n }, () => Array(n).fill(0)), at = (t, f) => timers.push(setTimeout(f, t));
   if (r.n !== n) {                                     // the 3D scene is built for the ${n}-box; other sizes show their number and message only
-    lightStep(1); $('#hud').innerHTML = `<b>N = ${r.N}</b><br>${r.n}×${r.n}×${r.n} code: the 3D rebuild shows ${n}×${n}×${n} codes only`;
+    setStack(zero); lightStep(1); $('#hud').innerHTML = `<b>N = ${r.N}</b><br>${r.n}×${r.n}×${r.n} code: the 3D rebuild shows ${n}×${n}×${n} codes only`;
     at(500, () => { lightStep(4, r.payload ? 'Message' : 'Locked'); const m = $('#s-msg'); if (m) m.style.opacity = 1; });
     return;
   }

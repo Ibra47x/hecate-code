@@ -1,6 +1,6 @@
 // Hecate Code SVG renderer — mirrors stackcode.style. Colours come from palettes.js (exported from the Python reference).
 import { PALETTES } from './palettes.js';
-import { rimTicks } from './hecate-core.js';
+import { codec, rimTicks } from './hecate-core.js';
 import { P, EYE_BANDS, BEACON_R, SHELL, S, anchors, hexagonInfo, lensPoly, circlePts, clipRuns } from './geometry.js';
 const f = (v) => (Math.round(v * 1e4) / 1e4).toString();
 const poly = (pts) => pts.map((p) => f(p[0]) + ',' + f(p[1])).join(' ');
@@ -32,7 +32,8 @@ export function renderSVG(code, paletteName = 'pearl', { size = 1400, transparen
   const verts = hexagonInfo(n).verts;
   out.push(`<polygon points="${poly(verts)}" fill="none" stroke="${pal.gold}" stroke-width="0.025"/>`);
   out.push(`<g fill="none" stroke="${pal.gold}"><circle r="${Rm}" stroke-width="0.05"/><circle r="${Rm - 0.11}" stroke-width="0.02"/><circle r="${r0}" stroke-width="0.02"/>`);   // Rosetta rim
-  const K = rimTicks(n), bits = code.N.toString(2).padStart(K, '0'); if (bits.length !== K) throw new Error('stack number does not fit the rim');
+  const K = rimTicks(n); if (code.N < 0n || code.N >= codec(n).count) throw new Error('stack number does not fit the rim');
+  const bits = code.N.toString(2).padStart(K, '0'); if (bits.length !== K) throw new Error('stack number does not fit the rim');
   for (let i = 0; i < K; i++) { const a = -Math.PI / 2 + 2 * Math.PI * (i + 0.5) / K, one = bits[i] === '1', L = one ? 0.34 : 0.12;
     out.push(`<line x1="${f(r0 * Math.cos(a))}" y1="${f(r0 * Math.sin(a))}" x2="${f((r0 + L) * Math.cos(a))}" y2="${f((r0 + L) * Math.sin(a))}" stroke-width="${one ? 0.07 : 0.05}"/>`); }
   out.push(`</g><circle cx="0" cy="${-(Rm - 0.05)}" r="0.05" fill="${pal.gold}"/></svg>`);

@@ -211,14 +211,15 @@ function attempt(cv, gMat, w, h, comps, eyePx, n, passphrase) {
     pp.forEach((p, i) => { let bi = -1, bd = Infinity; blobs.forEach((b, j) => { const d = dist(b, p); if (d < bd) { bd = d; bi = j; } }); if (bd < 0.6 * sn) { src.push(pc[i]); dst.push(blobs[bi]); } });
     if (src.length < 20) break; const fit = findHomography(cv, src, dst, 0.2 * sn); if (!fit || fit.inl < 15) break; Hcur = fit.H;
   }
-  const h0 = readPicture(L, n); const cands2 = []; let rimN = readRim(cv, gMat, Hcur, n, s);
+  const h0 = readPicture(L, n); const cands2 = []; let rimN = readRim(cv, gMat, Hcur, n, s), legacy = null;
   if (isPlanePartition(h0, n) && tilingOk(h0)) cands2.push(codec(n).rank(h0));
-  if (rimTicks(n) !== 72 && !cands2.includes(rimN)) { const legacy = readRim(cv, gMat, Hcur, n, s, 72); if (legacy !== null && cands2.includes(legacy)) rimN = legacy; }   // 0.1.0 printed 72 ticks at every n
+  if (rimTicks(n) !== 72 && !cands2.includes(rimN)) { legacy = readRim(cv, gMat, Hcur, n, s, 72); if (legacy !== null && cands2.includes(legacy)) rimN = legacy; }   // 0.1.0 printed 72 ticks at every n
   if (rimN !== null && !cands2.includes(rimN)) cands2.push(rimN);
+  if (legacy !== null && !cands2.includes(legacy)) cands2.push(legacy);
   if (!cands2.length) return null;
   let first = null;
   for (const N of cands2) {
-    const r = finish(N, can, n, s, size, passphrase); if (!r) continue; r.rimOk = rimN === N;
+    const r = finish(N, can, n, s, size, passphrase); if (!r) continue; r.rimOk = rimN === N || legacy === N;
     if (r.payload) return r; first = first || r;
   }
   return first;
