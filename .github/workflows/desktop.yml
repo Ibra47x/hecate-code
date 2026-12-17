@@ -1,0 +1,42 @@
+name: desktop
+# Packages the Electron app for Windows, Linux and macOS. The heaviest workflow, so
+# it runs only for a release tag (v*) or by hand from the Actions tab. Build and test
+# locally first: cd app/desktop && npm ci && npm run pack:linux (or pack:win, pack:mac).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            script: pack:win
+          - os: ubuntu-latest
+            script: pack:linux
+          - os: macos-latest
+            script: pack:mac
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/desktop/package-lock.json
+      - working-directory: app/desktop
+        run: |
+          npm ci
+          npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hecate-desktop-${{ matrix.os }}
+          path: app/desktop/dist
+          retention-days: 14

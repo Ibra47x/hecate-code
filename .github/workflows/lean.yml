@@ -1,0 +1,38 @@
+name: lean
+# Machine-checks the proofs. Runs only when the proofs or the Lean version change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'formal/**'
+      - 'lean-toolchain'
+      - '.github/workflows/lean.yml'
+  pull_request:
+    paths:
+      - 'formal/**'
+      - 'lean-toolchain'
+      - '.github/workflows/lean.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      # The proofs use the core library only (no Lake project), so install the
+      # release named in lean-toolchain directly.
+      - name: Install Lean
+        run: |
+          v=$(sed 's/.*:v//' lean-toolchain)
+          curl -sSfL "https://github.com/leanprover/lean4/releases/download/v$v/lean-$v-linux.tar.zst" | tar --zstd -x -C "$HOME"
+          echo "$HOME/lean-$v-linux/bin" >> "$GITHUB_PATH"
+      - run: lean --version
+      - run: lean formal/StackCode.lean
+      - name: No sorry or native_decide
+        run: |
+          if grep -n "sorry\|native_decide" formal/StackCode.lean; then echo "forbidden in proofs"; exit 1; fi

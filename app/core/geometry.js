@@ -22,12 +22,17 @@ export function layout(h) {                         // lenses in canonical order
   lens.sort((a, b) => { const ra = pyRound3(Math.hypot(a.c[0], a.c[1])), rb = pyRound3(Math.hypot(b.c[0], b.c[1])); if (ra !== rb) return ra - rb; return Math.atan2(a.c[1], a.c[0]) - Math.atan2(b.c[1], b.c[0]); });
   return lens;
 }
+// Angle (degrees, physical coordinates) of hexagon vertex 0 for each n; matches src/stackcode.py VERTEX0_DEG.
+export const VERTEX0_DEG = { 3: 180, 8: 180 };
 export function hexagonInfo(n) {                    // centre and the six vertices (centred), from the flat stack
   const z = Array.from({ length: n }, () => Array(n).fill(0)), seen = new Map();
   for (const { pts } of lozenges(z)) for (const p of pts) seen.set(p.join(','), p);
   const xy = [...seen.values()].map((p) => P(p[0], p[1])), cen = [xy.reduce((s, q) => s + q[0], 0) / xy.length, xy.reduce((s, q) => s + q[1], 0) / xy.length];
   const verts = xy.map((q) => [q[0] - cen[0], q[1] - cen[1]]).filter((q) => Math.abs(Math.hypot(q[0], q[1]) - n) < 1e-6).sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
-  return { cen, verts };
+  // Vertex 0 is pinned by angle (SPEC §4), not by where floating-point noise puts the 180-degree vertex in the sort.
+  const a0 = (VERTEX0_DEG[n] ?? -120) * Math.PI / 180, gap = (k) => { const d = Math.atan2(verts[k][1], verts[k][0]) - a0; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); };
+  let k0 = 0; for (let k = 1; k < verts.length; k++) if (gap(k) < gap(k0)) k0 = k;
+  return { cen, verts: verts.slice(k0).concat(verts.slice(0, k0)) };
 }
 export function anchors(n) {
   const { verts } = hexagonInfo(n), unit = (q) => { const d = Math.hypot(q[0], q[1]); return [q[0] / d, q[1] / d]; };

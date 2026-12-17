@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Hecate Code JS core. Files here are ES modules; this lets Node 18 and 20 load them for the tests.",
+  "type": "module"
+}

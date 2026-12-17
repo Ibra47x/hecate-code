@@ -1,21 +1,21 @@
 {
  "name": "hecate-code-desktop",
  "version": "0.1.0",
- "description": "Hecate Code — desktop shell around the web app",
+ "description": "Hecate Code \u2014 desktop shell around the web app",
  "main": "main.js",
  "license": "MIT",
  "scripts": {
   "start": "electron .",
   "stage": "node stage.mjs",
-  "pack:win": "node stage.mjs && electron-packager stage HecateCode --platform=win32 --arch=x64 --electron-version=33.4.11 --out=dist --overwrite",
-  "pack:linux": "node stage.mjs && electron-packager stage HecateCode --platform=linux --arch=x64 --electron-version=33.4.11 --out=dist --overwrite",
-  "pack:mac": "node stage.mjs && electron-packager stage HecateCode --platform=darwin --arch=arm64 --electron-version=33.4.11 --out=dist --overwrite"
+  "pack:win": "node stage.mjs && electron-packager stage HecateCode --platform=win32 --arch=x64 --electron-version=45.8.0 --out=dist --overwrite",
+  "pack:linux": "node stage.mjs && electron-packager stage HecateCode --platform=linux --arch=x64 --electron-version=45.8.0 --out=dist --overwrite",
+  "pack:mac": "node stage.mjs && electron-packager stage HecateCode --platform=darwin --arch=arm64 --electron-version=45.8.0 --out=dist --overwrite"
  },
  "devDependencies": {
-  "electron": "^33.0.0",
-  "@electron/packager": "^18.3.0"
+  "electron": "^45.8.0",
+  "@electron/packager": "^20.3.1"
  },
  "allowScripts": {
-  "electron@33.4.11": true
+  "electron@45.8.0": true
  }
 }

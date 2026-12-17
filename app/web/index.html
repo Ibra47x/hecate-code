@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hecate Code</title><meta name="theme-color" content="#0a0a1c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <style>
-:root{--ink:#0a0a1c;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--gold:#d9b66a;--txt:#efeaff;--dim:#a79fc9}
+:root{color-scheme:dark;--ink:#0a0a1c;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--gold:#d9b66a;--txt:#efeaff;--dim:#a79fc9}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% 0%,#241a4a 0%,#0a0a1c 60%);color:var(--txt);font:15px/1.45 ui-rounded,"Segoe UI",system-ui,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0}canvas{display:block}
 header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 20px;z-index:3}
@@ -17,6 +17,7 @@ label{display:block;margin:12px 0 4px;color:var(--dim);font-size:12px;letter-spa
 input,textarea,select{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:10px 12px;outline:none}
 input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 textarea{min-height:72px;resize:vertical}option{background:#14102b}
+select{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23d9b66a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;cursor:pointer}
 .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.row>*{flex:1}
 .go{background:linear-gradient(135deg,#d9b66a,#b98ae8);color:#150f2d;border:0;border-radius:14px;padding:11px 14px;font-weight:600;cursor:pointer}
 .ghost{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:11px 14px;cursor:pointer}

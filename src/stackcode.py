@@ -5,7 +5,7 @@
   The three cube faces are shaded (light / mid / dark) so the tiling can be read even from a blurry photo.
 Reading the tiling from the picture gives N; N unlocks the shells.  The geometry *is* the key.
 """
-import math, binascii, hashlib, argparse, sys
+import math, binascii, hashlib, argparse, sys, os
 import numpy as np, cv2, reedsolo
 import hexcode as H
 import vesica as V
@@ -22,6 +22,11 @@ _codec = {}
 DBG = False
 
 
+def rim_ticks(n):
+    """Ticks on the Rosetta rim: 72, or more when the stack count needs more bits (73 at n=8). SPEC §6."""
+    return max(72, (codec(n).count - 1).bit_length())
+
+
 def codec(n):
     if n not in _codec:
         _codec[n] = C.Codec(n)
@@ -32,6 +37,11 @@ def P(u, v):
     return (u * A[0] + v * B[0], u * A[1] + v * B[1])
 
 
+# Angle (degrees, physical coordinates) of hexagon vertex 0 for each n; other vertices follow counter-clockwise every 60.
+# These freeze the layout that Hecate Code 0.1.0 printed, so existing codes keep decoding.
+VERTEX0_DEG = {3: 180, 8: 180}
+
+
 def hexagon_info(n):
     z = tuple(tuple([0] * n) for _ in range(n))
     pts = {p for _, ps in C.lozenges(z) for p in ps}
@@ -39,6 +49,10 @@ def hexagon_info(n):
     cen = np.mean([xy[p] for p in pts], axis=0)
     verts = sorted([tuple(np.array(xy[p]) - cen) for p in pts if abs(math.hypot(*(np.array(xy[p]) - cen)) - n) < 1e-6],
                    key=lambda q: math.atan2(q[1], q[0]))
+    # Vertex 0 is pinned by angle (SPEC §4), not by where floating-point noise puts the 180-degree vertex in the sort.
+    a0 = math.radians(VERTEX0_DEG.get(n, -120))
+    k0 = min(range(len(verts)), key=lambda k: abs(math.remainder(math.atan2(verts[k][1], verts[k][0]) - a0, math.tau)))
+    verts = verts[k0:] + verts[:k0]
     return cen, verts, C.hexagon_triangles(n)
 
 
@@ -151,11 +165,6 @@ def style(code, pal_name='pearl', faces=None):
     cv = H.Canvas(ext, pal.paper)
     inks = V.zone_inks(pal, pal_name); gold = pal.deco(pal.named['gold'])
     tint_names = V.TINTS[pal_name]
-    for L in lay:                                           # the cube faces: three shades of one hue family
-        k = INKIDX[L['t']]; base = pal.named[tint_names[k]]
-        col = H.mix(pal.paper, base, SHADE[L['t']] / max(1e-6, (H.gray(pal.paper) - H.gray(base)) / (H.gray(pal.paper) - H.gray(pal.ink)))) \
-            if False else None
-        c = L['c']; pts = [(P(*p)[0] - 0, P(*p)[1] - 0) for p in L['pts']]
     cen = hexagon_info(n)[0]
     for L in lay:
         pts = [tuple(np.array(P(*p)) - cen) for p in L['pts']]
@@ -188,15 +197,20 @@ def style(code, pal_name='pearl', faces=None):
         cv.shape(V.lens_poly(e['c'], e['m'], BEACON_R), [], pal.ink)
     _, verts, _ = hexagon_info(n)
     cv.poly(verts, stroke=gold, sw=0.025)
-    # --- Rosetta ring: the stack's own number N spelled in binary (72 ticks, MSB first from 12 o'clock, clockwise;
+    # --- Rosetta ring: the stack's own number N spelled in binary (rim_ticks(n) ticks: 72, or 73 at n=8; MSB first from 12 o'clock, clockwise;
     #     long tick = 1, short tick = 0) so a reader with no software can verify the picture by re-deriving the stack.
     cv.poly(H._circle_pts(0, 0, Rm, 288), stroke=gold, sw=0.05)
     cv.poly(H._circle_pts(0, 0, Rm - 0.11, 288), stroke=gold, sw=0.02)
     r0 = Rm + 0.17
     cv.poly(H._circle_pts(0, 0, r0, 288), stroke=gold, sw=0.02)
-    bits = bin(code.N)[2:].zfill(72)[-72:]
+    K = rim_ticks(n)
+    if code.N < 0 or code.N >= codec(n).count:
+        raise ValueError('stack number does not fit the rim')
+    bits = bin(code.N)[2:].zfill(K)
+    if len(bits) != K:
+        raise ValueError('stack number does not fit the rim')
     for i, b in enumerate(bits):
-        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / 72; L = 0.34 if b == '1' else 0.12
+        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / K; L = 0.34 if b == '1' else 0.12
         cv.line([(r0 * math.cos(a), r0 * math.sin(a)), ((r0 + L) * math.cos(a), (r0 + L) * math.sin(a))], gold, 0.07 if b == '1' else 0.05)
     cv.circle(0.0, -(Rm - 0.05), 0.05, fill=gold)                     # start marker (12 o'clock), just inside the ring
     return cv, pal
@@ -483,8 +497,15 @@ def _attempt(g, comps, eye_px, n, bpc, passphrase, dbg=False):
     if C.is_plane_partition(h0, n) and C.tiling_ok(h0):
         cands.append(codec(n).rank(h0))
     rimN = _read_rim(g, Hm, n, s)
+    legacy = None
+    if rim_ticks(n) != 72 and rimN not in cands:                 # codes printed by 0.1.0 used 72 ticks at every n
+        legacy = _read_rim(g, Hm, n, s, ticks=72)
+        if legacy is not None and legacy in cands:
+            rimN = legacy
     if rimN is not None and rimN not in cands:
         cands.append(rimN)                                          # redundancy: the Rosetta rim spells N a second time
+    if legacy is not None and legacy not in cands:
+        cands.append(legacy)
     if not cands:
         return None
 
@@ -535,15 +556,15 @@ def _attempt(g, comps, eye_px, n, bpc, passphrase, dbg=False):
     for N in cands:
         r = _finish(N)
         if r is not None:
-            r['rim_ok'] = (rimN == N)                                  # tiling agrees with the independently read rim number
+            r['rim_ok'] = (rimN == N or legacy == N)                   # tiling agrees with the independently read rim number
         if r and r.get('payload') is not None:
-            r['from_rim'] = (N != cands[0]) or (len(cands) == 1 and rimN == N and C.read_picture(L, n) != codec(n).unrank(N))
+            r['from_rim'] = (N != cands[0]) or (len(cands) == 1 and r['rim_ok'] and C.read_picture(L, n) != codec(n).unrank(N))
             return r
         first = first or r
     return first
 
-def _read_rim(g, Hm, n, s):
-    """Read the 72 Rosetta ticks (long tick = 1) with a dedicated wide warp; None if not a valid stack number for n."""
+def _read_rim(g, Hm, n, s, ticks=None):
+    """Read the rim_ticks(n) Rosetta ticks (long tick = 1) with a dedicated wide warp; None if not a valid stack number for n."""
     size = int(2 * (n + 4.2) * s)
     T = np.array([[s, 0, size / 2], [0, s, size / 2], [0, 0, 1]], float)
     try:
@@ -559,8 +580,9 @@ def _read_rim(g, Hm, n, s):
         x = int(round(size / 2 + r * math.cos(a) * s)); y = int(round(size / 2 + r * math.sin(a) * s))
         return float(can[y - 1:y + 2, x - 1:x + 2].mean())
     sig = []
-    for i in range(72):
-        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / 72
+    K = ticks or rim_ticks(n)
+    for i in range(K):
+        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / K
         sig.append(-at(r0 + 0.25, a))                              # long tick present -> darker than paper
     sig = np.array(sig); lo, hi = np.percentile(sig, 3), np.percentile(sig, 97); thr = (lo + hi) / 2
     if hi - lo < 12:
@@ -569,9 +591,19 @@ def _read_rim(g, Hm, n, s):
     return N if N < codec(n).count else None
 
 
+def _load(img):
+    """An image path or array -> array; a path that cannot be read raises a clear error instead of failing later."""
+    if isinstance(img, (str, os.PathLike)):
+        p = os.fspath(img)
+        a = cv2.imread(p, cv2.IMREAD_COLOR)
+        if a is None:
+            raise FileNotFoundError(f'could not read an image from {p!r}')
+        return a
+    return img
+
+
 def decode_image(img, passphrase=''):
-    if isinstance(img, str):
-        img = cv2.imread(img, cv2.IMREAD_COLOR)
+    img = _load(img)
     g0 = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     h, w = g0.shape
     if max(h, w) > 1800:
@@ -617,7 +649,10 @@ def main():
         code = build(a.text, a.seed, a.n, 1, a.passphrase); cv, _ = style(code, a.style); H.raster(cv, a.size).save(a.o + '.png')
         print('n=%d  tiling number N=%d (of %d, %.1f bits)' % (code.n, code.N, codec(code.n).count, math.log2(codec(code.n).count)))
     else:
-        r = decode_image_robust(a.file, a.passphrase)
+        try:
+            r = decode_image_robust(a.file, a.passphrase)
+        except FileNotFoundError as err:
+            sys.exit(f'error: {err}')
         print(r if r else 'no code found')
 
 
@@ -633,10 +668,10 @@ def _undistort(img, k1):
 
 def decode_image_robust(img, passphrase='', k1s=(0.1, -0.1, 0.2, -0.2, 0.3, -0.3)):
     """decode_image, retried on failure with a few radial-distortion corrections (wide-angle phone lenses)."""
-    r = decode_image(img, passphrase)
-    if r and r.get('payload') is not None:
-        return r
-    a = img if not isinstance(img, str) else cv2.imread(img)
+    a = _load(img)
+    r = decode_image(a, passphrase)
+    if r and (r.get('payload') is not None or r.get('rim_ok')):
+        return r                     # read cleanly; if the rim confirms N but shells stay locked, undistorting won't change that
     for k in k1s:
         r2 = decode_image(_undistort(a, k), passphrase)
         if r2 and r2.get('payload') is not None:

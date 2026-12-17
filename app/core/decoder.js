@@ -2,7 +2,7 @@
 // Pipeline: eye finder (strict, then perspective-tolerant) -> homography (eyes + beacons, scored by lens blobs inside the hexagon)
 //           -> canonical warp + paper normalisation -> triangle shades -> Hungarian tiling -> stack number N (+ Rosetta rim as 2nd copy)
 //           -> shell reading -> key -> Reed-Solomon.   Verified against the Python reference (app/test/decoder.test.mjs).
-import { codec, symCodec } from './hecate-core.js';
+import { codec, symCodec, rimTicks } from './hecate-core.js';
 import { P, S, SHELL, SQ3, BEACON_R, EYE_BANDS, lozenges, layout, hexagonInfo, anchors } from './geometry.js';
 import { decodeShells, decodeLayers } from './shells.js';
 
@@ -64,7 +64,7 @@ function readPicture(L, n) {
 }
 function isPlanePartition(h, n) { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (h[i][j] < 0 || h[i][j] > n) return false; if (i && h[i][j] > h[i - 1][j]) return false; if (j && h[i][j] > h[i][j - 1]) return false; } return true; }
 function tilingOk(h) {                                // the picture's lozenges tile the hexagon exactly once
-  const n = h.length, seen = new Map(); for (const { pts } of lozenges(h)) for (const [k] of trisOf(pts)) { /* each lozenge = 2 triangles */ }
+  const n = h.length;
   const cnt = new Map(); for (const { pts } of lozenges(h)) { const t = [...trisOf(pts).keys()]; for (const k of t) cnt.set(k, (cnt.get(k) || 0) + 1); }
   const all = hexTriangles(n); if (cnt.size !== all.length) return false; for (const [k] of cnt) if (!all.some(([kk, a]) => kk + ':' + a.join(',') === k)) return false; return true;
 }
@@ -176,9 +176,9 @@ function hexScore(Hb, comps, n, eyePx, w, h) {
 }
 
 // ---------------------------------------------------------------- rim (Rosetta) reader: 2nd copy of N
-function readRim(cv, gMat, Hm, n, s) {
+function readRim(cv, gMat, Hm, n, s, ticks = rimTicks(n)) {
   const size = Math.floor(2 * (n + 4.2) * s), can = warpCanonical(cv, gMat, Hm, s, size); if (!can) return null; const r0 = n + 2.75 + 0.17, sig = [];
-  for (let i = 0; i < 72; i++) { const a = -Math.PI / 2 + 2 * Math.PI * (i + 0.5) / 72, x = Math.round(size / 2 + (r0 + 0.25) * Math.cos(a) * s), y = Math.round(size / 2 + (r0 + 0.25) * Math.sin(a) * s); let sum = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += can[(y + dy) * size + (x + dx)]; sig.push(-sum / 9); }
+  const K = ticks; for (let i = 0; i < K; i++) { const a = -Math.PI / 2 + 2 * Math.PI * (i + 0.5) / K, x = Math.round(size / 2 + (r0 + 0.25) * Math.cos(a) * s), y = Math.round(size / 2 + (r0 + 0.25) * Math.sin(a) * s); let sum = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += can[(y + dy) * size + (x + dx)]; sig.push(-sum / 9); }
   const srt = sortedCopy(sig), lo = percentile(srt, 3), hi = percentile(srt, 97); if (hi - lo < 12) return null; const thr = (lo + hi) / 2;
   const N = BigInt('0b' + sig.map((v) => (v > thr ? '1' : '0')).join('')); return N < codec(n).count ? N : null;
 }
@@ -211,13 +211,15 @@ function attempt(cv, gMat, w, h, comps, eyePx, n, passphrase) {
     pp.forEach((p, i) => { let bi = -1, bd = Infinity; blobs.forEach((b, j) => { const d = dist(b, p); if (d < bd) { bd = d; bi = j; } }); if (bd < 0.6 * sn) { src.push(pc[i]); dst.push(blobs[bi]); } });
     if (src.length < 20) break; const fit = findHomography(cv, src, dst, 0.2 * sn); if (!fit || fit.inl < 15) break; Hcur = fit.H;
   }
-  const h0 = readPicture(L, n); const cands2 = []; let rimN = readRim(cv, gMat, Hcur, n, s);
+  const h0 = readPicture(L, n); const cands2 = []; let rimN = readRim(cv, gMat, Hcur, n, s), legacy = null;
   if (isPlanePartition(h0, n) && tilingOk(h0)) cands2.push(codec(n).rank(h0));
+  if (rimTicks(n) !== 72 && !cands2.includes(rimN)) { legacy = readRim(cv, gMat, Hcur, n, s, 72); if (legacy !== null && cands2.includes(legacy)) rimN = legacy; }   // 0.1.0 printed 72 ticks at every n
   if (rimN !== null && !cands2.includes(rimN)) cands2.push(rimN);
+  if (legacy !== null && !cands2.includes(legacy)) cands2.push(legacy);
   if (!cands2.length) return null;
   let first = null;
   for (const N of cands2) {
-    const r = finish(N, can, n, s, size, passphrase); if (!r) continue; r.rimOk = rimN === N;
+    const r = finish(N, can, n, s, size, passphrase); if (!r) continue; r.rimOk = rimN === N || legacy === N;
     if (r.payload) return r; first = first || r;
   }
   return first;

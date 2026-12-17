@@ -38,11 +38,14 @@ export class Codec {
     return out;
   }
   rank(h) {
+    if (h.length !== this.n) throw new Error('not a plane partition: wrong number of rows');
     let prev = this.top, N = 0n;
     for (let step = 0; step < this.n; step++) {
       const left = this.n - step - 1, ri = this.idx.get(key(h[step]));
       if (ri === undefined) throw new Error('not a plane partition row');
-      for (const r of this.below[prev]) { if (r === ri) break; N += this.F[left][r]; }
+      let found = false;
+      for (const r of this.below[prev]) { if (r === ri) { found = true; break; } N += this.F[left][r]; }
+      if (!found) throw new Error('not a plane partition: row ' + step + ' rises above the row before it');
       prev = ri;
     }
     return N;
@@ -71,11 +74,15 @@ export class SymCodec {
     return h;
   }
   rank(h) {
+    if (h.length !== this.n || h.some((r) => r.length !== this.n) || h.some((r, i) => r.some((v, j) => j < i && v !== h[j][i]))) throw new Error('not a symmetric n x n stack');
     let N = 0n, k = null;
     for (let i = 0; i < this.n; i++) {
       const ri = this.idx[i].get(key(h[i].slice(i)));
+      if (ri === undefined) throw new Error('not a symmetric plane partition row');
       const cand = i === 0 ? this.R[0].map((_, q) => q) : this.below[i - 1][k];
-      for (const r of cand) { if (r === ri) break; N += this.F[i][r]; }
+      let found = false;
+      for (const r of cand) { if (r === ri) { found = true; break; } N += this.F[i][r]; }
+      if (!found) throw new Error('not a plane partition: row ' + i + ' rises above the row before it');
       k = ri;
     }
     return N;
@@ -83,6 +90,8 @@ export class SymCodec {
 }
 const _c = {}, _s = {};
 export const codec = (n) => (_c[n] ??= new Codec(n));
+// Ticks on the Rosetta rim: 72, or more when the stack count needs more bits (73 at n=8). SPEC §6; matches stackcode.rim_ticks.
+export const rimTicks = (n) => Math.max(72, (codec(n).count - 1n).toString(2).length);
 export const symCodec = (n) => (_s[n] ??= new SymCodec(n));
 export function namedStack(n, kind) {
   const f = { pyramid: (i, j) => Math.max(0, n - i - j), cube: () => n, steps: (i, j) => Math.max(0, n - Math.max(i, j)),
