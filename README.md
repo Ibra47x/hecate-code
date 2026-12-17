@@ -137,9 +137,9 @@ Capacity per layer at n=7: 45 bytes with one layer, 18 with two, 9 with three, 4
 | target | status |
 |---|---|
 | Web app | works in desktop and mobile browsers; create, weave sets, vault, metamorphosis tour, 3D, centre-and-scan, scan from a photo or camera |
-| Windows (Electron 45) | built by CI on every push; unsigned. The 0.1.0 build (Electron 33) was launched by the author; the Electron 45 build has not been launched by hand yet |
+| Windows (Electron 45) | built by CI for release tags or by hand, and its CI build passed on Dec 17, 2026; unsigned. The 0.1.0 build (Electron 33) was launched by the author; the Electron 45 build has not been launched by hand yet |
 | Android | debug APK builds and runs on an Android 14 emulator; unsigned for distribution |
-| Linux / macOS | build from source with `app/desktop` (see CI workflow). **Not run by the author on those systems**; treat as unverified until CI or you confirm |
+| Linux / macOS | build from source with `app/desktop` (`npm ci && npm run pack:linux` or `pack:mac`); CI builds both for release tags. **Not run by the author on those systems**; treat as unverified until you confirm |
 
 ## Honest limits
 
