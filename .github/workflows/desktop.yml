@@ -1,0 +1,51 @@
+name: desktop
+# Packages the Electron app for Windows, Linux and macOS. The heaviest workflow,
+# so pull requests run it only when the desktop shell or its dependencies change;
+# main runs it when anything it bundles changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/desktop/**'
+      - 'app/web/**'
+      - 'app/core/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'app/desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            script: pack:win
+          - os: ubuntu-latest
+            script: pack:linux
+          - os: macos-latest
+            script: pack:mac
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/desktop/package-lock.json
+      - working-directory: app/desktop
+        run: |
+          npm ci
+          npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hecate-desktop-${{ matrix.os }}
+          path: app/desktop/dist
+          retention-days: 14
