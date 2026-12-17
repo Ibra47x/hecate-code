@@ -28,6 +28,9 @@ Fixes from two outside audits of 0.1.0, a security update for the desktop build,
 ### Desktop build
 * Electron 33.4.11 → **45.8.0** and `@electron/packager` 18 → **20.3.1**. This clears every `npm audit` finding in `app/desktop` (7 before, 3 of them high: Electron's ASAR integrity bypass, AppleScript injection, service-worker IPC spoofing and iframe permission origin, plus `extract-zip`, `glob` and `minimatch`). Building now needs Node 22.12 or later.
 
+### Continuous integration
+* The workflow file did not parse (a `${{ }}` expression inside a one-line YAML mapping), so CI had never run, on 0.1.0 either. It now parses, and the Python, JS, Lean and desktop-build jobs run on every push and pull request.
+
 ### Docs
 * README: a quick start, GIFs of the metamorphosis tour, three morph styles and a scan rebuilding its pile, fresh desktop and phone screenshots, and a testing section.
 
