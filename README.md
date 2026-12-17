@@ -17,6 +17,21 @@ A stack of cubes, seen along its diagonal, is a tiling of a hexagon by rhombi. W
 | **Licence** | MIT ([LICENSE](LICENSE)); bundled libraries in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | **What is new, and what is not** | [NOVELTY.md](NOVELTY.md) |
 | **What is proved, tested, observed** | [CLAIMS.md](CLAIMS.md), [formal/](formal/) |
+| **What changed** | [CHANGELOG.md](CHANGELOG.md) |
+
+## Quick start
+
+You need Node 18 or newer. Nothing to install for the web app: three.js and OpenCV.js are vendored.
+
+```bash
+git clone https://github.com/Ibra47x/hecate-code.git
+cd hecate-code
+node app/web/serve.mjs        # then open http://localhost:8123/web/
+```
+
+Type a message, press **Weave the code**, and the pile in the middle is your message. Press **Center & scan** and point a second phone at the screen, or download the PNG and scan it on the **Scan** tab. The app works offline once it has loaded.
+
+For the Python tool (encode and decode from the command line), see [I write code](#pick-your-way-in) below.
 
 ## Pick your way in
 
@@ -76,6 +91,38 @@ Python API: `stackcode.build(payload, N=None, n=7, passphrase='')`, `stackcode.s
 The JS core (`app/core`) is bit-identical to the Python reference on shared vectors and is used by the web app, the Windows/Linux/macOS (Electron) shell and the Android WebView shell. The browser decoder runs on OpenCV.js.
 </details>
 
+## A look around
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/create-two-layers.png" alt="Create screen: a message, a passphrase and a hidden second layer, with the 3D pile they make"></td>
+<td width="50%"><img src="docs/screenshots/create-printed-code.png" alt="The printed code next to the 3D pile it was drawn from"></td>
+</tr>
+<tr>
+<td><b>Two messages, one picture.</b> The first message opens with <code>lotus</code>, the hidden second layer with <code>moon</code>. A wrong passphrase still shows the pile, never the other layer.</td>
+<td><b>The print is the pile.</b> The flat code is the same 3D stack seen along its diagonal, with the eyes, beacons and gold Rosetta rim around it. Download it as SVG or PNG.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/vault-metamorphosis.png" alt="Vault with six saved piles, mid-way through a spiral morph"></td>
+<td><img src="docs/screenshots/center-and-scan.png" alt="Center and scan: the live 3D model turned into an exact, scannable pose"></td>
+</tr>
+<tr>
+<td><b>Vault and metamorphosis.</b> Six piles of the same message, saved on this device, mid-way through a spiral morph. Rename, reorder, then play them as a loop.</td>
+<td><b>Center &amp; scan.</b> The live 3D model glides into the exact pose the decoder expects, so a second phone can read it straight off the screen.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/scan-result.png" alt="Scan result: code found, its number, the message, and the rebuilt pile"></td>
+<td>
+<img src="docs/screenshots/phone-create.png" alt="The create screen on a phone" width="48%">
+<img src="docs/screenshots/phone-scan.png" alt="The scan screen on a phone" width="48%">
+</td>
+</tr>
+<tr>
+<td><b>Scan.</b> A photo of a printed code reads back its number and message (about 1.5 s in our browser tests), and the pile rebuilds itself in 3D.</td>
+<td><b>On a phone.</b> The same app, laid out for a narrow screen. Add it to the home screen and it runs offline.</td>
+</tr>
+</table>
+
 ## How it works
 
 1. **Tier 0, the geometry.** The pile is drawn as a lozenge tiling. Its number `N` is public: anyone with a camera can read it. A **Rosetta rim** of 72 ticks (73 at n=8) spells `N` in binary a second time, which rescues smudged tilings.
@@ -90,7 +137,7 @@ Capacity per layer at n=7: 45 bytes with one layer, 18 with two, 9 with three, 4
 | target | status |
 |---|---|
 | Web app | works in desktop and mobile browsers; create, weave sets, vault, metamorphosis tour, 3D, centre-and-scan, scan from a photo or camera |
-| Windows (Electron) | builds and launches; unsigned |
+| Windows (Electron 45) | built by CI on every push; unsigned. The 0.1.0 build (Electron 33) was launched by the author; the Electron 45 build has not been launched by hand yet |
 | Android | debug APK builds and runs on an Android 14 emulator; unsigned for distribution |
 | Linux / macOS | build from source with `app/desktop` (see CI workflow). **Not run by the author on those systems**; treat as unverified until CI or you confirm |
 
@@ -101,6 +148,22 @@ Capacity per layer at n=7: 45 bytes with one layer, 18 with two, 9 with three, 4
 * Extreme tilt (about 45° and beyond), heavy occlusion at n=7 and very small captures fail.
 * The keystream gives obfuscation and keying, **not audited cryptography** (see [SECURITY.md](SECURITY.md)). The number `N` is visible to everybody; security of the shells rests on the passphrase.
 * Robustness figures come from simulated camera distortions. Details: [COMPARISON.md](COMPARISON.md).
+* The desktop shell turns off Electron's `webSecurity` so the app can load its own files from disk. It opens only the bundled app files, the app contains no links, and decoded messages are shown as plain text.
+
+## Testing
+
+| what | command | where it runs |
+|---|---|---|
+| Python core: counting, rank/unrank, encode/decode round trips | `python -m pytest tests/test_core.py -q` | CI |
+| JS core matches the Python reference bit for bit | `node app/test/core.test.mjs` | CI |
+| Shells, layout and multi-layer codes | `node app/test/shells.test.mjs && node app/test/layout.test.mjs && node app/test/layers.test.mjs` | CI |
+| Lean proofs, with no `sorry` or `native_decide` | `lean formal/StackCode.lean` (Lean 4.36) | CI |
+| Desktop builds for Windows, Linux and macOS | `cd app/desktop && npm ci && npm run pack:win` (or `pack:linux`, `pack:mac`; Node 22.12 or newer) | CI |
+| JS-made codes decoded by Python | `node app/test/render.mjs out/`, render the SVGs to PNG, then `python app/test/e2e_js_to_python.py out/` | by hand |
+| JS decoder on simulated photos (rotation, tilt, blur, smudge, mirror) | `python app/test/dump_gray.py gray/ out/`, then `node app/test/decoder.test.mjs gray/` | by hand |
+| Every number in [CLAIMS.md](CLAIMS.md) | `python tests/run_all.py` | by hand, slow |
+
+The decoder test reads 8 of 9 images. The ninth, blur 1.5 at 1100×820, fails in the Python reference as well, as [CLAIMS.md](CLAIMS.md) records.
 
 ## Repository map
 
@@ -113,13 +176,15 @@ Capacity per layer at n=7: 45 bytes with one layer, 18 with two, 9 with three, 4
 | `app/core` | JS codec, renderer, camera decoder |
 | `app/web`, `app/desktop`, `app/android` | web app, Electron shell, Android WebView shell |
 | `tests/`, `app/test/` | proof harnesses, photo-distortion stress tests, JS checks |
+| `docs/` | README pictures: banner, screenshots, GIFs |
 | `CLAIMS.md`, `COMPARISON.md`, `PRIOR_ART.md`, `NOVELTY.md`, `SPEC.md`, `ROADMAP.md` | the written record |
-
-![create screen with the 3D cube-stack](docs/app-create.png)
-![scan screen rebuilding a locked code](docs/app-scan.png)
 
 ## Contributing
 
 Bug reports, test images from different devices, decoder improvements, new palettes and proofs are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). If you use Hecate Code in research or art, please cite it ([CITATION.cff](CITATION.cff)).
 
-MIT licensed.
+Please report security problems privately, as [SECURITY.md](SECURITY.md) describes. Everyone taking part agrees to the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Bundled libraries keep their own licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
