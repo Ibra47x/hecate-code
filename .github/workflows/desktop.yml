@@ -1,19 +1,10 @@
 name: desktop
-# Packages the Electron app for Windows, Linux and macOS. The heaviest workflow,
-# so pull requests run it only when the desktop shell or its dependencies change;
-# main runs it when anything it bundles changes.
+# Packages the Electron app for Windows, Linux and macOS. The heaviest workflow, so
+# it runs only for a release tag (v*) or by hand from the Actions tab. Build and test
+# locally first: cd app/desktop && npm ci && npm run pack:linux (or pack:win, pack:mac).
 on:
   push:
-    branches: [main]
-    paths:
-      - 'app/desktop/**'
-      - 'app/web/**'
-      - 'app/core/**'
-      - '.github/workflows/desktop.yml'
-  pull_request:
-    paths:
-      - 'app/desktop/**'
-      - '.github/workflows/desktop.yml'
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read

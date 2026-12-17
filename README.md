@@ -158,10 +158,12 @@ Capacity per layer at n=7: 45 bytes with one layer, 18 with two, 9 with three, 4
 | JS core matches the Python reference bit for bit | `node app/test/core.test.mjs` | CI |
 | Shells, layout and multi-layer codes | `node app/test/shells.test.mjs && node app/test/layout.test.mjs && node app/test/layers.test.mjs` | CI |
 | Lean proofs, with no `sorry` or `native_decide` | `lean formal/StackCode.lean` (Lean 4.36) | CI |
-| Desktop builds for Windows, Linux and macOS | `cd app/desktop && npm ci && npm run pack:win` (or `pack:linux`, `pack:mac`; Node 22.12 or newer) | CI |
+| Desktop builds for Windows, Linux and macOS | `cd app/desktop && npm ci && npm run pack:win` (or `pack:linux`, `pack:mac`; Node 22.12 or newer) | CI, for release tags or by hand |
 | JS-made codes decoded by Python | `node app/test/render.mjs out/`, render the SVGs to PNG, then `python app/test/e2e_js_to_python.py out/` | by hand |
 | JS decoder on simulated photos (rotation, tilt, blur, smudge, mirror) | `python app/test/dump_gray.py gray/ out/`, then `node app/test/decoder.test.mjs gray/` | by hand |
 | Every number in [CLAIMS.md](CLAIMS.md) | `python tests/run_all.py` | by hand, slow |
+
+Please run these locally before you push: CI runs only the rows marked CI, and only when the files they cover change.
 
 The decoder test reads 8 of 9 images. The ninth, blur 1.5 at 1100×820, fails in the Python reference as well, as [CLAIMS.md](CLAIMS.md) records.
 

@@ -30,7 +30,7 @@ Fixes from two outside audits of 0.1.0, a security update for the desktop build,
 
 ### Continuous integration
 * The workflow file did not parse (a `${{ }}` expression inside a one-line YAML mapping), so CI had never run, on 0.1.0 either, and every push sent a failed-run email.
-* CI is now three workflows that each run only when their own files change: `ci` (Python and JS tests), `lean` (the proofs) and `desktop` (Windows, Linux and macOS packages). Changes to docs, pictures and Markdown start no runs. Pull requests run `desktop` only when `app/desktop` changes. A newer push cancels the run it replaces, every job has a time limit, and pushes to branches other than `main` run nothing until they are in a pull request.
+* CI is now three workflows: `ci` (Python and JS tests) and `lean` (the proofs) run only when their own files change, and `desktop` (Windows, Linux and macOS packages) runs only for a release tag or by hand. Changes to docs, pictures and Markdown start no runs. A newer push cancels the run it replaces, every job has a time limit, and pushes to branches other than `main` run nothing until they are in a pull request. Run the tests locally before pushing (see the README's Testing section).
 * The Lean job installs the release named in `lean-toolchain` directly; `lean-action` needs a Lake project, which `formal/` is not.
 * Actions updated to their Node 24 versions (`checkout`, `setup-node`, `setup-python`, `upload-artifact` v6).
 
