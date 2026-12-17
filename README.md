@@ -5,6 +5,9 @@
 **A machine-readable image where the geometry *is* the data.**
 A stack of cubes, seen along its diagonal, is a tiling of a hexagon by rhombi. Which stack it is carries the information — and the very same number is the key that unlocks a second, hidden message drawn in vesica-piscis lenses on the cube faces.
 
+![One message woven into four different piles, each morphing into the next](docs/gifs/morph-many-piles.gif)
+*The same message, four different piles. Every shape is a different number.*
+
 ![three palettes](examples/stack_sheet.png)
 
 | | |
@@ -23,8 +26,13 @@ A stack of cubes, seen along its diagonal, is a tiling of a hexagon by rhombi. W
 1. Open the web app (`node app/web/serve.mjs`, then <http://localhost:8123/web/>), or install the Windows or Android build from the Releases page.
 2. **Create**: type a message or a link, pick a palette, press *Weave the code*. Download SVG or PNG.
 3. **Weave a set**: the same message in many different piles (pyramid, staircase, terraces, random, mirror-symmetric). Save them all to the **Vault**, name them, reorder them, then **Metamorphose through all** and watch one pile flow into the next. Style, order, transition time and hold time are adjustable, and there is always a Stop button.
+
+   ![Spiral, rise and dissolve morphs between three piles](docs/gifs/morph-styles.gif)
+
 4. **Center & scan**: puts the live 3D model into an exact, centred, scannable pose. Point another phone at it.
 5. **Scan**: choose or take a photo of a Hecate Code; the 3D pile rebuilds itself, symbols and all, and the message appears. Locked codes ask for their passphrase.
+
+   ![Scanning a printed code: the 3D pile builds itself back up and the message appears](docs/gifs/scan-rebuild.gif)
 
 Tips: keep the whole outer ring in the photo, hold the phone flat-on, and use good light. Hecate Codes need to be physically larger than QR codes at the same read distance (about 5–6× the linear size in our simulated-camera model).
 </details>
