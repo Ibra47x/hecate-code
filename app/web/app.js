@@ -4,6 +4,7 @@ import { codec, symCodec, namedStack } from '../core/hecate-core.js';
 import { build, seedStack } from '../core/encoder.js';
 import { renderSVG } from '../core/render.js';
 import { decodeGray } from '../core/decoder.js';
+import { createCameraController } from './camera.mjs';
 import { PALETTES } from '../core/palettes.js';
 import { layout, lozenges, lensPoly, SHELL, S, SQ3 } from '../core/geometry.js';
 const $ = (s) => document.querySelector(s), n = 7;
@@ -273,12 +274,17 @@ async function decodeCanvas(c, thumb) {
 const thumbOf = (c) => { const k = 140 / Math.max(c.width, c.height), t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.7); };
 $('#s-out').onclick = (e) => { if (e.target.id === 's-again') resetScan(); };
 $('#s-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const img = new Image(); const url = URL.createObjectURL(f); img.onload = () => { URL.revokeObjectURL(url); const s = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); decodeCanvas(c, thumbOf(c)); }; img.onerror = () => { URL.revokeObjectURL(url); toast('Could not open that image'); }; img.src = url; };
-let stream = null; $('#s-cam').onclick = async () => { try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } }); const v = $('#s-vid'); v.srcObject = stream; v.hidden = false; $('#s-shot').hidden = false; await v.play(); } catch (e) { toast('Camera unavailable: ' + e.message); } };
-$('#s-snap').onclick = () => { const v = $('#s-vid'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); decodeCanvas(c, thumbOf(c)); };
+const cameraControl = createCameraController({
+  getStream: () => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } }),
+  video: $('#s-vid'), shot: $('#s-shot'), button: $('#s-cam'), reportError: (e) => toast('Camera unavailable: ' + e.message)
+});
+$('#s-cam').onclick = () => cameraControl.toggle();
+$('#s-snap').onclick = () => { const v = $('#s-vid'); if (!v.videoWidth || !v.videoHeight) return toast('Wait for the camera preview'); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); decodeCanvas(c, thumbOf(c)); };
+window.addEventListener('pagehide', cameraControl.stop);
 window.hecate = { decodeCanvas, setStack, make, placeSymbols, enter3DScan, exit3DScan };                       // for tests / console play
 
 // ------------------------------------------------------------------ nav
-document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { panelCompact(false); setScanIdle(b.dataset.p === 'scan' && !$('#s-out').querySelector('.steps')); if (b.dataset.p === 'scan' && glyphTarget) { /* keep current cube */ } document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('hide', p.id !== 'p-' + b.dataset.p)); if (b.dataset.p !== 'scan' && stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; $('#s-vid').hidden = true; $('#s-shot').hidden = true; } });
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { panelCompact(false); setScanIdle(b.dataset.p === 'scan' && !$('#s-out').querySelector('.steps')); if (b.dataset.p === 'scan' && glyphTarget) { /* keep current cube */ } document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('hide', p.id !== 'p-' + b.dataset.p)); if (b.dataset.p !== 'scan') cameraControl.stop(); });
 setStack(namedStack(n, 'pyramid'), true); make();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

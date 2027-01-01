@@ -7,15 +7,15 @@
  "scripts": {
   "start": "electron .",
   "stage": "node stage.mjs",
-  "pack:win": "node stage.mjs && electron-packager stage HecateCode --platform=win32 --arch=x64 --electron-version=45.8.0 --out=dist --overwrite",
-  "pack:linux": "node stage.mjs && electron-packager stage HecateCode --platform=linux --arch=x64 --electron-version=45.8.0 --out=dist --overwrite",
-  "pack:mac": "node stage.mjs && electron-packager stage HecateCode --platform=darwin --arch=arm64 --electron-version=45.8.0 --out=dist --overwrite"
+  "pack:win": "node stage.mjs && electron-packager stage HecateCode --platform=win32 --arch=x64 --electron-version=45.8.3 --out=dist --overwrite",
+  "pack:linux": "node stage.mjs && electron-packager stage HecateCode --platform=linux --arch=x64 --electron-version=45.8.3 --out=dist --overwrite",
+  "pack:mac": "node stage.mjs && electron-packager stage HecateCode --platform=darwin --arch=arm64 --electron-version=45.8.3 --out=dist --overwrite"
  },
  "devDependencies": {
-  "electron": "^45.8.0",
+  "electron": "^45.8.3",
   "@electron/packager": "^20.3.1"
  },
  "allowScripts": {
-  "electron@45.8.0": true
+  "electron@45.8.3": true
  }
 }

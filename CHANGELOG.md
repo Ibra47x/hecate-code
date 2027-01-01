@@ -19,7 +19,8 @@ Fixes from two outside audits of 0.1.0, a security update for the desktop build,
 * Scan tries a passphrase exactly as typed before splitting on commas, so `a, b` or a leading space opens what Create made.
 * Uploaded photos and SVG previews release their object URLs.
 * Dropdowns use the app's dark style with a gold arrow. In Safari and other WebKit browsers they showed as light boxes with unreadable light text.
-* The offline cache is versioned (`hecate-0.1.1`), so installed copies pick up new releases.
+* The offline cache is versioned, so installed copies pick up new releases. Cache activation now removes only older Hecate caches and fetches from the current Hecate cache.
+* The live camera can be stopped from Scan; leaving Scan or the page stops active streams, and late permission responses are discarded. A preview failure releases the stream.
 
 ### Dev server (`app/web/serve.mjs`)
 * Exact root check: `/../app-secret/…` can no longer reach a sibling folder whose name starts with `app`.
@@ -28,9 +29,12 @@ Fixes from two outside audits of 0.1.0, a security update for the desktop build,
 ### Desktop build
 * Electron 33.4.11 → **45.8.0** and `@electron/packager` 18 → **20.3.1**. This clears every `npm audit` finding in `app/desktop` (7 before, 3 of them high: Electron's ASAR integrity bypass, AppleScript injection, service-worker IPC spoofing and iframe permission origin, plus `extract-zip`, `glob` and `minimatch`). Building now needs Node 22.12 or later.
 
+* Updated Electron to 45.8.3 and refreshed compatible minimatch and glob-matching dependencies. Remaining upstream glob advisories affect the build-time packager; no forced major downgrade is applied.
+
 ### Continuous integration
 * The workflow file did not parse (a `${{ }}` expression inside a one-line YAML mapping), so CI had never run, on 0.1.0 either, and every push sent a failed-run email.
 * CI is now three workflows: `ci` (Python and JS tests) and `lean` (the proofs) run only when their own files change, and `desktop` (Windows, Linux and macOS packages) runs only for a release tag or by hand. Changes to docs, pictures and Markdown start no runs. A newer push cancels the run it replaces, every job has a time limit, and pushes to branches other than `main` run nothing until they are in a pull request. Run the tests locally before pushing (see the README's Testing section).
+* Camera lifecycle and offline cache regressions are included in CI, including changes to the web app.
 * The Lean job installs the release named in `lean-toolchain` directly; `lean-action` needs a Lake project, which `formal/` is not.
 * Actions updated to their Node 24 versions (`checkout`, `setup-node`, `setup-python`, `upload-artifact` v6).
 

@@ -8,6 +8,7 @@ on:
       - 'tests/**'
       - 'app/core/**'
       - 'app/test/**'
+      - 'app/web/**'
       - 'requirements.txt'
       - '.github/workflows/ci.yml'
   pull_request:
@@ -16,6 +17,7 @@ on:
       - 'tests/**'
       - 'app/core/**'
       - 'app/test/**'
+      - 'app/web/**'
       - 'requirements.txt'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
@@ -40,3 +42,4 @@ jobs:
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest tests/test_core.py -q
       - run: node app/test/core.test.mjs && node app/test/shells.test.mjs && node app/test/layout.test.mjs && node app/test/layers.test.mjs
+      - run: node app/test/offline.test.mjs && node app/test/camera.test.mjs
