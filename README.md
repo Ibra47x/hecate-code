@@ -21,6 +21,8 @@ A stack of cubes, seen along its diagonal, is a tiling of a hexagon by rhombi. W
 
 ## Quick start
 
+**[Open the live web demo](https://hecatecode.pages.dev/)** — create, scan and explore Hecate Codes directly in your browser; no installation required. The code and vault stay on your device (see [SECURITY.md](SECURITY.md)); camera access requires permission, and 3D rendering needs a WebGL-capable browser.
+
 You need Node 18 or newer. Nothing to install for the web app: three.js and OpenCV.js are vendored.
 
 ```bash
